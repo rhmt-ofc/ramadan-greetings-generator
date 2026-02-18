@@ -10,8 +10,51 @@ import {
 } from "@/components/RamadhanIcons";
 import { CrescentMoonBg } from "@/components/RamadhanIcons";
 
+// Ramadhan 1 starts Feb 19 2026 00:00 local time
+const RAMADHAN_START = new Date("2026-02-19T00:00:00");
+
 const PRAYERS = ["Subuh", "Dzuhur", "Ashar", "Maghrib", "Isya"] as const;
 type Prayer = typeof PRAYERS[number];
+
+// Pre-Ramadhan countdown component
+function PreRamadhanBanner({ currentTime }: { currentTime: Date }) {
+  const diff = RAMADHAN_START.getTime() - currentTime.getTime();
+  if (diff <= 0) return null;
+
+  const totalSeconds = Math.floor(diff / 1000);
+  const hours = Math.floor(totalSeconds / 3600);
+  const minutes = Math.floor((totalSeconds % 3600) / 60);
+  const seconds = totalSeconds % 60;
+  const days = Math.floor(hours / 24);
+  const remHours = hours % 24;
+
+  return (
+    <div className="mx-4 mb-4 glass-card rounded-3xl p-4 border border-gold/30">
+      <p className="text-center text-xs text-gold/80 tracking-widest uppercase mb-2">✦ Menuju Ramadhan 1 ✦</p>
+      <div className="flex justify-center gap-3">
+        {days > 0 && (
+          <div className="flex flex-col items-center">
+            <span className="text-3xl font-bold text-gold" style={{ fontFamily: "Amiri, serif" }}>{String(days).padStart(2, "0")}</span>
+            <span className="text-xs text-muted-foreground mt-0.5">Hari</span>
+          </div>
+        )}
+        <div className="flex flex-col items-center">
+          <span className="text-3xl font-bold text-gold" style={{ fontFamily: "Amiri, serif" }}>{String(remHours).padStart(2, "0")}</span>
+          <span className="text-xs text-muted-foreground mt-0.5">Jam</span>
+        </div>
+        <div className="flex flex-col items-center">
+          <span className="text-3xl font-bold text-primary" style={{ fontFamily: "Amiri, serif" }}>{String(minutes).padStart(2, "0")}</span>
+          <span className="text-xs text-muted-foreground mt-0.5">Menit</span>
+        </div>
+        <div className="flex flex-col items-center">
+          <span className="text-3xl font-bold text-foreground" style={{ fontFamily: "Amiri, serif" }}>{String(seconds).padStart(2, "0")}</span>
+          <span className="text-xs text-muted-foreground mt-0.5">Detik</span>
+        </div>
+      </div>
+      <p className="text-center text-xs text-muted-foreground mt-2">Tarawih perdana malam ini · Persiapkan hatimu 🌙</p>
+    </div>
+  );
+}
 
 function ProgressRing({ progress }: { progress: number }) {
   const r = 54;
@@ -23,25 +66,6 @@ function ProgressRing({ progress }: { progress: number }) {
       <svg className="absolute inset-0 -rotate-90" width="144" height="144">
         {/* Background track */}
         <circle cx="72" cy="72" r={r} strokeWidth="10" className="stroke-muted" fill="none" />
-        {/* Sholat arc (50%) */}
-        <circle
-          cx="72" cy="72" r={r}
-          strokeWidth="10"
-          fill="none"
-          stroke="hsl(var(--primary))"
-          strokeDasharray={`${circ * 0.5 * Math.min(Object.values({ a: progress }).reduce((a) => a, progress) / 50, 1)} ${circ}`}
-          strokeLinecap="round"
-        />
-        {/* Tilawah arc (30%) */}
-        <circle
-          cx="72" cy="72" r={r}
-          strokeWidth="10"
-          fill="none"
-          stroke="hsl(var(--gold))"
-          strokeDasharray={`${circ * Math.min(progress / 100, 0.3)} ${circ}`}
-          strokeDashoffset={`-${circ * 0.5}`}
-          strokeLinecap="round"
-        />
         {/* Full progress */}
         <circle
           cx="72" cy="72" r={r}
@@ -184,6 +208,11 @@ export default function Dashboard() {
     updateData({ tilawah: newVal });
   };
 
+  const adjustTadarus = (delta: number) => {
+    const newVal = Math.max(0, (dailyData.tadarus ?? 0) + delta);
+    updateData({ tadarus: newVal });
+  };
+
   const progress = computeProgress(dailyData);
   const sholatDone = Object.values(dailyData.sholat).filter(Boolean).length;
   const streak = getStreak();
@@ -203,22 +232,28 @@ export default function Dashboard() {
     return now >= h * 60 + m;
   };
 
+  const isPreRamadhan = new Date() < RAMADHAN_START;
+
   return (
     <div className="pb-24 animate-fade-in">
       {/* Hero section */}
-      <div className="relative overflow-hidden rounded-b-3xl mb-6" style={{ background: "var(--gradient-hero)" }}>
+      <div className="relative overflow-hidden rounded-b-3xl mb-4" style={{ background: "var(--gradient-hero)" }}>
         <div className="absolute right-0 top-0 w-40 h-40 opacity-10 text-cream">
           <CrescentMoonBg />
         </div>
         <div className="px-5 pt-6 pb-8 relative z-10">
           <div className="flex items-start justify-between">
-            <div>
+            <div className="flex-1">
               <p className="text-primary-foreground/70 text-xs tracking-widest uppercase mb-1">
                 {new Date().toLocaleDateString("id-ID", { weekday: "long", day: "numeric", month: "long" })}
               </p>
-              {ramadhanDay ? (
+              {isPreRamadhan ? (
+                <h2 className="text-primary-foreground text-xl font-bold" style={{ fontFamily: "Amiri, serif" }}>
+                  Malam Menuju Ramadhan 🌙
+                </h2>
+              ) : ramadhanDay ? (
                 <h2 className="text-primary-foreground text-2xl font-bold" style={{ fontFamily: "Amiri, serif" }}>
-                  🌙 Ramadhan Hari ke-{ramadhanDay}
+                  Ramadhan Hari ke-{ramadhanDay}
                 </h2>
               ) : (
                 <h2 className="text-primary-foreground text-xl font-bold" style={{ fontFamily: "Amiri, serif" }}>
@@ -232,16 +267,25 @@ export default function Dashboard() {
                   {prayerData.hijri.day} {prayerData.hijri.month.en} {prayerData.hijri.year} H
                 </p>
               )}
-              {ramadhanDay && (
+              {!isPreRamadhan && ramadhanDay && (
                 <p className="text-primary-foreground/60 text-xs">
                   {30 - ramadhanDay} hari menuju Idul Fitri
                 </p>
               )}
             </div>
+            {/* Live digital clock */}
             <div className="flex flex-col items-end gap-2">
+              <div className="bg-primary-foreground/15 rounded-2xl px-3 py-1.5 text-right">
+                <p className="text-primary-foreground font-bold text-2xl leading-none tabular-nums" style={{ fontFamily: "Amiri, serif" }}>
+                  {currentTime.toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit", second: "2-digit", hour12: false })}
+                </p>
+                <p className="text-primary-foreground/60 text-xs mt-0.5">
+                  {currentTime.toLocaleTimeString("id-ID", { hour12: true, hour: "2-digit", minute: "2-digit" }).includes("AM") ? "Pagi" : "Sore/Malam"}
+                </p>
+              </div>
               {streak > 0 && (
                 <div className="flex items-center gap-1 px-3 py-1.5 rounded-full bg-primary-foreground/20">
-                  <span className="text-gold text-sm">🔥</span>
+                  <StarIcon size={12} className="text-gold" />
                   <span className="text-primary-foreground text-xs font-bold">{streak} hari</span>
                 </div>
               )}
@@ -263,9 +307,17 @@ export default function Dashboard() {
             <span className="px-3 py-1 rounded-full text-xs font-semibold bg-primary-foreground/20 text-primary-foreground">
               Ngaji {dailyData.tilawah} hal
             </span>
+            {(dailyData.terawih ?? false) && (
+              <span className="px-3 py-1 rounded-full text-xs font-semibold bg-gold text-foreground">
+                ✓ Terawih
+              </span>
+            )}
           </div>
         </div>
       </div>
+
+      {/* Pre-Ramadhan countdown banner */}
+      {isPreRamadhan && <PreRamadhanBanner currentTime={currentTime} />}
 
       <div className="px-4 space-y-4">
         {/* Motivation */}
@@ -398,6 +450,68 @@ export default function Dashboard() {
           <p className="text-center text-xs text-muted-foreground mt-1">
             {Math.round((dailyData.tilawah / 8) * 100)}% dari target harian
           </p>
+        </div>
+
+        {/* Terawih & Tadarus */}
+        <div className="glass-card rounded-3xl p-5">
+          <p className="section-title mb-4">Ibadah Sunnah Malam</p>
+          {/* Terawih toggle */}
+          <div className="flex items-center justify-between mb-4">
+            <div className="flex items-center gap-3">
+              <div className="w-10 h-10 rounded-full flex items-center justify-center" style={{ background: "hsl(var(--gold)/0.15)" }}>
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" className="text-gold">
+                  <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
+                </svg>
+              </div>
+              <div>
+                <p className="text-sm font-semibold text-foreground">Sholat Terawih</p>
+                <p className="text-xs text-muted-foreground">Sunnah muakkadah</p>
+              </div>
+            </div>
+            <button
+              onClick={() => updateData({ terawih: !(dailyData.terawih ?? false) })}
+              className={`w-14 h-7 rounded-full transition-all duration-300 relative ${(dailyData.terawih ?? false) ? "" : "bg-muted"}`}
+              style={(dailyData.terawih ?? false) ? { background: "var(--gradient-green)" } : {}}
+            >
+              <div className={`absolute top-0.5 w-6 h-6 rounded-full bg-card shadow transition-all duration-300 ${(dailyData.terawih ?? false) ? "left-7" : "left-0.5"}`} />
+            </button>
+          </div>
+
+          {/* Tadarus counter */}
+          <div className="border-t border-border pt-4">
+            <div className="flex items-center justify-between mb-3">
+              <div className="flex items-center gap-2">
+                <BookIcon className="text-gold" />
+                <p className="text-sm font-semibold text-foreground">Tadarus Malam</p>
+              </div>
+              <span className="text-xs text-muted-foreground">Target: 4 hal</span>
+            </div>
+            <div className="flex items-center justify-center gap-6">
+              <button
+                onClick={() => adjustTadarus(-1)}
+                className="w-9 h-9 rounded-full bg-muted flex items-center justify-center text-foreground active:scale-95 transition-transform"
+              >
+                <MinusIcon />
+              </button>
+              <div className="text-center">
+                <p className="text-3xl font-bold text-foreground">{dailyData.tadarus ?? 0}</p>
+                <p className="text-xs text-muted-foreground">halaman</p>
+              </div>
+              <button
+                onClick={() => adjustTadarus(1)}
+                className="w-9 h-9 rounded-full flex items-center justify-center text-primary-foreground active:scale-95 transition-transform"
+                style={{ background: "var(--gradient-gold)" }}
+              >
+                <PlusIcon />
+              </button>
+            </div>
+            <div className="mt-3 bg-muted rounded-full h-1.5">
+              <div
+                className="h-1.5 rounded-full transition-all duration-500"
+                style={{ width: `${Math.min(100, ((dailyData.tadarus ?? 0) / 4) * 100)}%`, background: "var(--gradient-gold)" }}
+              />
+            </div>
+          </div>
         </div>
 
         {/* Prayer Times */}

@@ -16,6 +16,8 @@ export interface DailyData {
     Maghrib: boolean;
     Isya: boolean;
   };
+  terawih: boolean;
+  tadarus: number; // pages (tilawah malam/tadarus)
   tilawah: number; // pages
   muhasabah: {
     syukur: string;
@@ -51,6 +53,8 @@ export function getDailyData(date: string): DailyData {
     date,
     puasa: false,
     sholat: { Subuh: false, Dzuhur: false, Ashar: false, Maghrib: false, Isya: false },
+    terawih: false,
+    tadarus: 0,
     tilawah: 0,
     muhasabah: { syukur: "", perbaikan: "", highlight: "" },
   };
@@ -88,10 +92,12 @@ export function setRamadhanStartDate(date: string) {
 
 export function computeProgress(data: DailyData): number {
   const sholatDone = Object.values(data.sholat).filter(Boolean).length;
-  const sholatScore = (sholatDone / 5) * 50; // 50%
-  const tilawahScore = Math.min(data.tilawah / 8, 1) * 30; // 30% (target 8 halaman)
-  const puasaScore = data.puasa ? 20 : 0; // 20%
-  return Math.round(sholatScore + tilawahScore + puasaScore);
+  const sholatScore = (sholatDone / 5) * 40;       // 40%
+  const tilawahScore = Math.min(data.tilawah / 8, 1) * 25; // 25%
+  const puasaScore = data.puasa ? 15 : 0;            // 15%
+  const terawihScore = (data.terawih ?? false) ? 10 : 0; // 10%
+  const tadarusScore = Math.min((data.tadarus ?? 0) / 4, 1) * 10; // 10%
+  return Math.round(sholatScore + tilawahScore + puasaScore + terawihScore + tadarusScore);
 }
 
 export function getStreak(): number {

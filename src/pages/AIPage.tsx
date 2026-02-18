@@ -30,6 +30,40 @@ async function fetchAI(message: string): Promise<string> {
   }
 }
 
+// Generate contextual greeting based on current time
+function getTimeGreeting(name: string): string {
+  const hour = new Date().getHours();
+  const displayName = name || "Saudaraku";
+
+  // Sahur time: 01:00 - 04:30
+  if (hour >= 1 && hour < 5) {
+    return `Assalamu'alaikum, ${displayName} 🌙\n\nMasih terjaga di waktu sahur? Alhamdulillah, ini waktu yang penuh berkah. Bagaimana? Apakah sudah sahur tuan? Jangan lupa makan yang cukup agar kuat berpuasa seharian. Ada yang ingin kamu ceritakan atau tanyakan?`;
+  }
+
+  // Subuh & pagi: 04:30 - 11:00
+  if (hour >= 5 && hour < 11) {
+    return `Assalamu'alaikum, ${displayName} 🌤️\n\nSelamat pagi! Semoga Subuhmu tadi berjalan khusyuk. Semangat menjalani hari pertama puasa Ramadhan. Ada yang ingin kamu ceritakan di pagi yang penuh berkah ini?`;
+  }
+
+  // Menjelang dzuhur hingga ashar: 11:00 - 15:30
+  if (hour >= 11 && hour < 16) {
+    return `Assalamu'alaikum, ${displayName} ☀️\n\nBagaimana puasanya wahai hamba Allah yang mulia? Semoga tetap kuat dan istiqomah. Tinggal beberapa jam lagi menuju buka puasa. InsyaAllah kamu pasti bisa! Ada yang ingin kamu tanyakan atau ceritakan?`;
+  }
+
+  // Sore menjelang Maghrib: 15:30 - 18:30
+  if (hour >= 16 && hour < 19) {
+    return `Assalamu'alaikum, ${displayName} 🌅\n\nSebentar lagi waktu berbuka! Alhamdulillah sudah hampir sehari penuh berpuasa. Semoga segala ibadahmu hari ini diterima Allah SWT. Sudah siapkan takjil belum? Ada yang ingin kamu ceritakan?`;
+  }
+
+  // Waktu berbuka - Isya: 18:30 - 20:30
+  if (hour >= 19 && hour < 21) {
+    return `Assalamu'alaikum, ${displayName} 🌙\n\nAlhamdulillah, sudah berbuka! Bagaimana berbuka hari ini, nikmat bukan? Semoga puasamu diterima Allah SWT. Setelah ini jangan lupa sholat Isya dan Terawih ya. Ada yang ingin kamu ceritakan?`;
+  }
+
+  // Waktu Terawih & malam: 20:30 - 01:00
+  return `Assalamu'alaikum, ${displayName} ✨\n\nMalam Ramadhan yang penuh berkah! Sudah sholat Terawih malam ini? Jangan lupa lanjutkan dengan tadarus Al-Qur'an. Ini waktu terbaik untuk bermunajat kepada Allah. Ada yang ingin kamu ceritakan atau renungkan malam ini?`;
+}
+
 export default function AIPage() {
   const profile = getProfile();
   const todayData = getDailyData(getTodayKey());
@@ -39,10 +73,10 @@ export default function AIPage() {
   const [messages, setMessages] = useState<Message[]>(() => {
     const history = getChatHistory();
     if (history.length > 0) return history;
-    // Opening message
+    // Opening message based on time of day
     return [{
       role: "ai",
-      content: `Assalamu'alaikum, ${profile?.name || "Saudaraku"} 🌙\n\nSemoga Allah mudahkan ibadahmu hari ini. Aku Lantern, teman refleksi Ramadhanmu. Ada yang ingin kamu ceritakan atau tanyakan?`,
+      content: getTimeGreeting(profile?.name || ""),
       time: new Date().toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit" }),
     }];
   });
