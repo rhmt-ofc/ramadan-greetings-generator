@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from "react";
 import { LanternIcon, CrescentMoonBg } from "@/components/RamadhanIcons";
-import { saveProfile, setRamadhanStartDate, getTodayKey } from "@/lib/storage";
+import { saveProfile, setRamadhanStartDate } from "@/lib/storage";
 
 interface OnboardingProps {
   onComplete: () => void;
@@ -26,8 +26,8 @@ export default function Onboarding({ onComplete }: OnboardingProps) {
     }
     setSubmitting(true);
     saveProfile({ name: cleaned, bio: "", goals: "" });
-    // Set today as reference for Ramadhan tracking
-    setRamadhanStartDate(getTodayKey());
+    // Ramadhan 1 starts Feb 19 2026 — fixed start date
+    setRamadhanStartDate("2026-02-19");
     setTimeout(onComplete, 600);
   };
 
